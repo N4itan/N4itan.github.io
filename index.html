@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle wersja bieda</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            background-color: #090909;
+            color: #f2f2f2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 8px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background-color: #090909;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .header {
+            text-align: center;
+            font-size: clamp(20px, 6vw, 28px);
+            font-weight: bold;
+            color: #f2f2f2;
+            margin-bottom: 8px;
+        }
+
+        .description {
+            text-align: center;
+            font-size: clamp(14px, 4vw, 16px);
+            color: #b0bec5;
+            margin-bottom: 16px;
+        }
+
+        .grid {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .row {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .cell {
+            width: clamp(48px, 15vw, 64px);
+            height: clamp(48px, 15vw, 64px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(16px, 4vw, 24px);
+            font-weight: bold;
+            color: #f2f2f2;
+            background-color: #181818;
+            border-radius: 4px;
+            border: 1px solid #2a2a2a;
+        }
+
+        .cell.correct {
+            background-color: #54b657;
+            color: #090909;
+        }
+
+        .cell.present {
+            background-color: #cca100;
+            color: #090909;
+        }
+
+        .cell.absent {
+            background-color: #222222;
+            color: #f2f2f2;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            padding: clamp(8px, 2vw, 12px);
+            font-size: clamp(14px, 3vw, 16px);
+            background-color: #1d1d1d;
+            color: #f2f2f2;
+            border: 1px solid #2a2a2a;
+            border-radius: 4px;
+            caret-color: #f2f2f2;
+            text-transform: uppercase;
+        }
+
+        input[type="text"]::placeholder {
+            color: #666;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #7df2c6;
+        }
+
+        input[type="text"]:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        button {
+            padding: clamp(8px, 2vw, 12px) clamp(12px, 3vw, 20px);
+            font-size: clamp(12px, 3vw, 14px);
+            font-weight: 600;
+            background-color: #141414;
+            color: #f2f2f2;
+            border: 1px solid #2a2a2a;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            white-space: nowrap;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #292929;
+        }
+
+        button:active:not(:disabled) {
+            background-color: #1a1a1a;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .feedback {
+            text-align: center;
+            font-size: clamp(12px, 3vw, 16px);
+            color: #7df2c6;
+            min-height: 24px;
+            margin-bottom: 8px;
+        }
+
+        .attempt-counter {
+            text-align: center;
+            font-size: clamp(12px, 3vw, 14px);
+            color: #8a99a6;
+            margin-bottom: 12px;
+        }
+
+        .play-again-btn {
+            width: 100%;
+            padding: clamp(10px, 2.5vw, 12px);
+            font-size: clamp(12px, 3vw, 14px);
+            margin-top: 16px;
+            background-color: #141414;
+            color: #f2f2f2;
+            border: 1px solid #2a2a2a;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: none;
+        }
+
+        .play-again-btn:hover:not(:disabled) {
+            background-color: #292929;
+        }
+
+        .play-again-btn.show {
+            display: block;
+        }
+
+        .feedback.error {
+            color: #ff6b6b;
+        }
+
+        .feedback.success {
+            color: #8aec94;
+        }
+
+        .feedback.accent {
+            color: #7df2c6;
+        }
+
+        /* Mała optymalizacja dla bardzo małych ekranów */
+        @media (max-width: 360px) {
+            .container {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">Wordle wersja bieda</div>
+        <div class="description" id="description">Zgadnij 5-literowe słowo</div>
+        
+        <div class="grid" id="grid"></div>
+        
+        <div class="input-section">
+            <input 
+                type="text" 
+                id="guessInput" 
+                maxlength="5" 
+                placeholder="Wpisz słowo"
+                autocomplete="off"
+            >
+            <button id="checkBtn">Sprawdź</button>
+        </div>
+        
+        <div class="feedback" id="feedback"></div>
+        <div class="attempt-counter" id="attemptCounter">Próba 1/5</div>
+        <button class="play-again-btn" id="playAgainBtn">Zagraj ponownie</button>
+    </div>
+
+    <script src="words.js"></script>
+    <script>
+        // Kolory
+        const COLORS = {
+            BG: "#090909",
+            FG: "#f2f2f2",
+            SUBTLE: "#181818",
+            ACCENT: "#7df2c6",
+            ERROR: "#ff6b6b",
+            SUCCESS: "#8aec94",
+            CORRECT: "#54b657",
+            PRESENT: "#cca100",
+            ABSENT: "#222222",
+            BUTTON: "#141414"
+        };
+
+        // WORDS jest załadowany z words.js
+
+        // Stan gry
+        let gameState = {
+            secret: '',
+            attempt: 0,
+            active: true,
+            rows: []
+        };
+
+        // Elementy DOM
+        const guessInput = document.getElementById('guessInput');
+        const checkBtn = document.getElementById('checkBtn');
+        const feedback = document.getElementById('feedback');
+        const attemptCounter = document.getElementById('attemptCounter');
+        const description = document.getElementById('description');
+        const grid = document.getElementById('grid');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+
+        // Inicjalizacja
+        function initGame() {
+            grid.innerHTML = '';
+            gameState.rows = [];
+            for (let i = 0; i < 5; i++) {
+                const row = document.createElement('div');
+                row.className = 'row';
+                const cells = [];
+                for (let j = 0; j < 5; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    row.appendChild(cell);
+                    cells.push(cell);
+                }
+                grid.appendChild(row);
+                gameState.rows.push(cells);
+            }
+            resetGame();
+        }
+
+        function resetGame() {
+            gameState.secret = WORDS[Math.floor(Math.random() * WORDS.length)];
+            gameState.attempt = 0;
+            gameState.active = true;
+            feedback.textContent = '';
+            feedback.className = 'feedback';
+            description.textContent = 'Zgadnij 5-literowe słowo';
+            description.style.color = '#b0bec5';
+            attemptCounter.textContent = 'Próba 1/5';
+            guessInput.value = '';
+            guessInput.disabled = false;
+            guessInput.focus();
+            playAgainBtn.classList.remove('show');
+
+            gameState.rows.forEach(row => {
+                row.forEach(cell => {
+                    cell.textContent = '';
+                    cell.className = 'cell';
+                });
+            });
+        }
+
+        function checkGuess() {
+            if (!gameState.active) return;
+
+            const guess = guessInput.value.trim().toLowerCase();
+
+            if (guess.length !== 5) {
+                setFeedback('Słowo musi mieć 5 liter', 'error');
+                return;
+            }
+
+            if (!WORDS.includes(guess)) {
+                setFeedback('To słowo nie występuje w liście', 'error');
+                return;
+            }
+
+            // Wyświetl litery
+            for (let idx = 0; idx < guess.length; idx++) {
+                const char = guess[idx];
+                const cell = gameState.rows[gameState.attempt][idx];
+                cell.textContent = char.toUpperCase();
+
+                if (char === gameState.secret[idx]) {
+                    cell.classList.add('correct');
+                } else if (gameState.secret.includes(char)) {
+                    cell.classList.add('present');
+                } else {
+                    cell.classList.add('absent');
+                }
+            }
+
+            gameState.attempt++;
+
+            if (guess === gameState.secret) {
+                setFeedback('Wygrałeś!', 'success');
+                description.textContent = 'Brawo. Możesz zagrać ponownie.';
+                description.style.color = '#f2f2f2';
+                endGame();
+                return;
+            }
+
+            if (gameState.attempt >= 5) {
+                setFeedback(`Porażka. Słowo to: ${gameState.secret}`, 'error');
+                description.textContent = 'Koniec gry. Spróbuj jeszcze raz.';
+                description.style.color = '#f2f2f2';
+                endGame();
+                return;
+            }
+
+            setFeedback('Spróbuj dalej', 'accent');
+            attemptCounter.textContent = `Próba ${gameState.attempt + 1}/5`;
+            guessInput.value = '';
+        }
+
+        function endGame() {
+            gameState.active = false;
+            guessInput.disabled = true;
+            playAgainBtn.classList.add('show');
+        }
+
+        function setFeedback(text, type) {
+            feedback.textContent = text;
+            feedback.className = 'feedback ' + type;
+        }
+
+        // Event listenery
+        checkBtn.addEventListener('click', checkGuess);
+        guessInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkGuess();
+        });
+        playAgainBtn.addEventListener('click', resetGame);
+
+        // Start gry
+        initGame();
+    </script>
+</body>
+</html>
